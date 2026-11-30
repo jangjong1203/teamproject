@@ -60,7 +60,7 @@ public class ClubService {
         club.setPosterUrl(dto.getPosterUrl());
         club.setUser(user);
 
-        Club saveClub = clubRepository.save((club))
+        Club saveClub = clubRepository.save((club));
 
         return convertToDto(saveClub);
     }
