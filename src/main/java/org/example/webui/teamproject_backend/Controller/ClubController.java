@@ -1,8 +1,9 @@
 package org.example.webui.teamproject_backend.Controller;
 
-import org.example.webui.teamproject_backend.Entity.Club;
-import org.example.webui.teamproject_backend.Entity.User;
+
 import org.example.webui.teamproject_backend.Service.ClubService;
+import org.example.webui.teamproject_backend.dto.ClubRequestDto;
+import org.example.webui.teamproject_backend.dto.ClubResponseDto;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,22 +19,21 @@ public class ClubController {
         this.clubService = clubService;
     }
     @GetMapping
-    public List<Club>findAll(){
+    public List<ClubResponseDto>findAll(){
         return clubService.findAll();
     }
 
     @GetMapping("/{clubId}")
-    public Club findById(@PathVariable Long clubId){
-        return clubService.findById(clubId)
-                .orElseThrow(() -> new RuntimeException("동아리를 찾을 수 없습니다."));
+    public ClubResponseDto findById(@PathVariable Long clubId){
+        return clubService.findById(clubId);
     }
 
     @PostMapping
-    public Club save(@RequestBody Club club){
-        return clubService.save(club);
+    public ClubResponseDto save(@RequestBody ClubRequestDto dto){
+        return clubService.save(dto);
     }
 
-    @DeleteMapping
+    @DeleteMapping("/{clubId}")
     public void delete(@PathVariable Long clubId){
         clubService.delete(clubId);
     }

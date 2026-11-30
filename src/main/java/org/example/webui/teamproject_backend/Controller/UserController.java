@@ -1,7 +1,8 @@
 package org.example.webui.teamproject_backend.Controller;
 
-import org.example.webui.teamproject_backend.Entity.User;
 import org.example.webui.teamproject_backend.Service.UserService;
+import org.example.webui.teamproject_backend.dto.UserRequestDto;
+import org.example.webui.teamproject_backend.dto.UserResponseDto;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,22 +18,21 @@ public class UserController {
     }
 
     @GetMapping
-    public List<User>findAll(){
+    public List<UserResponseDto>findAll(){
         return userService.findAll();
     }
 
     @GetMapping("/{userId}")
-    public User findById(@PathVariable Long userId){
-        return userService.findById(userId)
-                .orElseThrow(() -> new RuntimeException("사용자를 찾을 수 없습니다."));
+    public UserResponseDto findById(@PathVariable Long userId){
+        return userService.findById(userId);
     }
 
     @PostMapping
-    public User save(@RequestBody User user){
-        return userService.save(user);
+    public UserResponseDto save(@RequestBody UserRequestDto dto){
+        return userService.save(dto);
     }
 
-    @DeleteMapping
+    @DeleteMapping("/{userId}")
     public void delete(@PathVariable Long userId){
         userService.delete(userId);
     }
