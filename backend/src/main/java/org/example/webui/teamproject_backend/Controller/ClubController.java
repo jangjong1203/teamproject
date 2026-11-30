@@ -37,5 +37,20 @@ public class ClubController {
     public void delete(@PathVariable Long clubId){
         clubService.delete(clubId);
     }
+
+    @PutMapping("/{clubId}")
+    public ClubResponseDto update(@PathVariable Long clubId, @RequestBody ClubRequestDto dto) {
+        return clubService.update(clubId, dto);
+    }
+
+    @GetMapping("/search")
+    public List<ClubResponseDto> searchByName(@RequestParam String keyword) {
+        return clubService.searchByName(keyword);
+    }
+
+    @GetMapping("/status")
+    public List<ClubResponseDto> searchByStatus(@RequestParam String status) {
+        return clubService.searchByStatus(status);
+    }
 }
 
