@@ -31,7 +31,7 @@ public class ClubService {
         dto.setDescription(club.getDescription());
         dto.setRecruitmentStatus(club.getRecruitmentStatus());
         dto.setPosterUrl(club.getPosterUrl());
-        dto.setUserId(club.getClubId());
+        dto.setUserId(club.getUser().getUserId());
 
         return dto;
     }
@@ -60,7 +60,7 @@ public class ClubService {
         club.setPosterUrl(dto.getPosterUrl());
         club.setUser(user);
 
-        Club saveClub = clubRepository.save((club))
+        Club saveClub = clubRepository.save((club));
 
         return convertToDto(saveClub);
     }

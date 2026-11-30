@@ -10,7 +10,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/clubs")
-@CrossOrigin(origins = "Http://localhost:5173")
+@CrossOrigin(origins = "http://localhost:5173")
 public class ClubController {
 
     private final ClubService clubService;
