@@ -8,6 +8,7 @@ import org.example.webui.teamproject_backend.dto.ClubRequestDto;
 import org.example.webui.teamproject_backend.dto.ClubResponseDto;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -67,5 +68,52 @@ public class ClubService {
 
     public void delete(Long clubId){
         clubRepository.deleteById(clubId);
+    }
+
+    public ClubResponseDto update(Long clubId, ClubRequestDto dto) {
+        Club club = clubRepository.findById(clubId).orElse(null);
+        if (club == null) {
+            throw new RuntimeException("동아리를 찾을 수 없습니다.");
+        }
+
+        club.setName(dto.getName());
+        club.setDescription(dto.getDescription());
+        club.setRecruitmentStatus(dto.getRecruitmentStatus());
+        club.setPosterUrl(dto.getPosterUrl());
+
+        if (dto.getUserId() != null) {
+            User user = userRepository.findById(dto.getUserId()).orElse(null);
+            if (user == null) {
+                throw new RuntimeException("사용자를 찾을 수 없습니다.");
+            }
+            club.setUser(user);
+        }
+
+        Club updatedClub = clubRepository.save(club);
+        return convertToDto(updatedClub);
+    }
+
+    public List<ClubResponseDto> searchByName(String keyword) {
+        List<Club> clubs = clubRepository.findByNameContaining(keyword);
+        List<ClubResponseDto> result = new ArrayList<>();
+
+        for (Club club : clubs) {
+            ClubResponseDto dto = convertToDto(club);
+            result.add(dto);
+        }
+
+        return result;
+    }
+
+    public List<ClubResponseDto> searchByStatus(String status) {
+        List<Club> clubs = clubRepository.findByRecruitmentStatus(status);
+        List<ClubResponseDto> result = new ArrayList<>();
+
+        for (Club club : clubs) {
+            ClubResponseDto dto = convertToDto(club);
+            result.add(dto);
+        }
+
+        return result;
     }
 }
