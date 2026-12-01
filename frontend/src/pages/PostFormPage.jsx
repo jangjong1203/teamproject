@@ -20,15 +20,15 @@ function PostFormPage({ onAddPost }) {
         isRecruiting: true,
     });
 
-    const handleChange = (e) => {
+    function handleChange(e) {
         const { name, value, type, checked } = e.target;
         setFormData((prev) => ({
             ...prev,
             [name]: type === 'checkbox' ? checked : value,
         }));
-    };
+    }
 
-    const handleSubmit = async (e) => {
+    async function handleSubmit(e) {
         e.preventDefault();
 
         const createdId = await onAddPost({
@@ -43,7 +43,7 @@ function PostFormPage({ onAddPost }) {
         } else {
             navigate('/main');
         }
-    };
+    }
 
     return (
         <section className="form-card">
@@ -147,10 +147,9 @@ function PostFormPage({ onAddPost }) {
                         <input
                             id="date"
                             name="date"
-                            type="text"
+                            type="date"
                             value={formData.date}
                             onChange={handleChange}
-                            placeholder="예: 2026-12-05 19:00"
                         />
                     </div>
 

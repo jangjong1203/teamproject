@@ -4,6 +4,7 @@ import Header from './components/Header';
 import MainPage from './pages/MainPage';
 import PostDetailPage from './pages/PostDetailPage';
 import PostFormPage from './pages/PostFormPage';
+import LoginPage from './pages/LoginPage';
 
 // 나중에 Mock API 사이트(예: MockAPI.io) 또는 Spring Boot 주소를 여기에 입력하면 됩니다.
 const API_URL = 'https://6adea6d84e88f1bba4a53a01.mockapi.io/mobokka';
@@ -12,12 +13,12 @@ function App() {
   const [posts, setPosts] = useState([]);
   const [selectedMenu, setSelectedMenu] = useState('볼거리');
   const [isLoading, setIsLoading] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
 
-  // API_URL이 설정되어 있으면 초기 데이터 불러오기
   useEffect(() => {
     if (!API_URL) return;
 
-    const fetchPosts = async () => {
+    async function fetchPosts() {
       setIsLoading(true);
       try {
         const response = await fetch(API_URL);
@@ -29,13 +30,12 @@ function App() {
       } finally {
         setIsLoading(false);
       }
-    };
+    }
 
     fetchPosts();
   }, []);
 
-  // 게시글 등록 (API_URL이 없으면 현재 화면 상태에 임시 추가)
-  const handleAddPost = async (newPostData) => {
+  async function handleAddPost(newPostData) {
     if (API_URL) {
       try {
         const response = await fetch(API_URL, {
@@ -58,10 +58,9 @@ function App() {
     };
     setPosts((prev) => [tempPost, ...prev]);
     return tempPost.id;
-  };
+  }
 
-  // 게시글 삭제
-  const handleDeletePost = async (postId) => {
+  async function handleDeletePost(postId) {
     if (API_URL) {
       try {
         await fetch(`${API_URL}/${postId}`, { method: 'DELETE' });
@@ -71,11 +70,24 @@ function App() {
     }
 
     setPosts((prev) => prev.filter((post) => String(post.id) !== String(postId)));
-  };
+  }
+
+  function handleLoginSuccess(user) {
+    setCurrentUser(user);
+  }
+
+  function handleLogout() {
+    setCurrentUser(null);
+  }
 
   return (
       <div className="app-wrapper">
-        <Header selectedMenu={selectedMenu} onSelectMenu={setSelectedMenu} />
+        <Header
+            selectedMenu={selectedMenu}
+            onSelectMenu={setSelectedMenu}
+            currentUser={currentUser}
+            onLogout={handleLogout}
+        />
 
         <main className="main-container">
           <Routes>
@@ -99,6 +111,10 @@ function App() {
             <Route
                 path="/posts/new"
                 element={<PostFormPage onAddPost={handleAddPost} />}
+            />
+            <Route
+                path="/login"
+                element={<LoginPage onLoginSuccess={handleLoginSuccess} />}
             />
           </Routes>
         </main>
