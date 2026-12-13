@@ -1,7 +1,7 @@
-
 package org.example.webui.teamproject_backend.Controller;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.example.webui.teamproject_backend.Entity.User;
 import org.example.webui.teamproject_backend.Service.PostService;
 import org.example.webui.teamproject_backend.dto.PostRequestDto;
@@ -40,7 +40,7 @@ public class PostController {
 
     @PostMapping
     public PostResponseDto save(
-            @RequestBody PostRequestDto dto,
+            @Valid @RequestBody PostRequestDto dto,
             HttpServletRequest request
     ) {
         return postService.save(dto, currentUser(request));
@@ -49,7 +49,7 @@ public class PostController {
     @PutMapping("/{postId}")
     public PostResponseDto update(
             @PathVariable Long postId,
-            @RequestBody PostRequestDto dto,
+            @Valid @RequestBody PostRequestDto dto,
             HttpServletRequest request
     ) {
         return postService.update(postId, dto, currentUser(request));
