@@ -1,15 +1,6 @@
 package org.example.webui.teamproject_backend.Entity;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
-@Entity
-
-package org.example.webui.teamproject_backend.Entity;
-
-import jakarta.persistence.*;
         import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
