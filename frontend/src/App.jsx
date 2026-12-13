@@ -6,7 +6,7 @@ import PostDetailPage from './pages/PostDetailPage';
 import PostFormPage from './pages/PostFormPage';
 import LoginPage from './pages/LoginPage';
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+const BASE_URL = import.meta.env.VITE_API_URL || "";
 const POSTS_API_URL = `${BASE_URL}/api/posts`;
 const AUTH_API_URL = `${BASE_URL}/api/auth`;
 
