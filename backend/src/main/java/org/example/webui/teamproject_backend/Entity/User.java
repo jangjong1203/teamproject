@@ -1,3 +1,4 @@
+
 package org.example.webui.teamproject_backend.Entity;
 
 import jakarta.persistence.*;
@@ -11,6 +12,11 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class User {
+
+    public static final String SUPER_ADMIN = "SUPER_ADMIN";
+    public static final String CLUB_ADMIN = "CLUB_ADMIN";
+    public static final String USER = "USER";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long userId;
@@ -22,5 +28,8 @@ public class User {
     private String password;
 
     @Column(nullable = false)
-    private String role;
+    private String role = USER;
+
+    @OneToOne(mappedBy = "user", fetch = FetchType.LAZY)
+    private Club club;
 }

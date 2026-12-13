@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "clubs")
@@ -12,9 +14,10 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class Club {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long ClubId;
+    private Long clubId;
 
     @Column(nullable = false)
     private String name;
@@ -26,7 +29,11 @@ public class Club {
 
     private String posterUrl;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
+
+    @OneToMany(mappedBy = "club", cascade = CascadeType.REMOVE,
+            orphanRemoval = true)
+    private List<Post> posts = new ArrayList<>();
 }

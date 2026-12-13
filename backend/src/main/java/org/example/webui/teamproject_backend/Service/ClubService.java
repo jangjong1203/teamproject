@@ -1,3 +1,4 @@
+
 package org.example.webui.teamproject_backend.Service;
 
 import org.example.webui.teamproject_backend.Entity.Club;
@@ -6,25 +7,28 @@ import org.example.webui.teamproject_backend.Repository.ClubRepository;
 import org.example.webui.teamproject_backend.Repository.UserRepository;
 import org.example.webui.teamproject_backend.dto.ClubRequestDto;
 import org.example.webui.teamproject_backend.dto.ClubResponseDto;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class ClubService {
+
     private final ClubRepository clubRepository;
     private final UserRepository userRepository;
 
     public ClubService(
             ClubRepository clubRepository,
             UserRepository userRepository
-    ){
-        this.clubRepository=clubRepository;
-        this.userRepository=userRepository;
+    ) {
+        this.clubRepository = clubRepository;
+        this.userRepository = userRepository;
     }
 
-    private ClubResponseDto convertToDto(Club club){
+    private ClubResponseDto convertToDto(Club club) {
         ClubResponseDto dto = new ClubResponseDto();
 
         dto.setClubId(club.getClubId());
@@ -33,47 +37,82 @@ public class ClubService {
         dto.setRecruitmentStatus(club.getRecruitmentStatus());
         dto.setPosterUrl(club.getPosterUrl());
         dto.setUserId(club.getUser().getUserId());
+        dto.setManagerEmail(club.getUser().getEmail());
 
         return dto;
     }
-    public List<ClubResponseDto> findAll(){
+
+    public List<ClubResponseDto> findAll() {
         return clubRepository.findAll()
                 .stream()
                 .map(this::convertToDto)
                 .toList();
     }
 
-    public ClubResponseDto findById(Long clubId){
-        Club club = clubRepository.findById(clubId)
-                .orElseThrow(() -> new RuntimeException("동아리를 찾을 수 없습니다."));
+    public ClubResponseDto findById(Long clubId) {
+        Club club = getClub(clubId);
         return convertToDto(club);
     }
 
-    public ClubResponseDto save(ClubRequestDto dto) {
-        User user = userRepository.findById(dto.getUserId())
-                .orElseThrow(() -> new RuntimeException("사용자를 찾을 수 없습니다."));
+    // 최고 관리자가 동아리와 운영자를 최초 등록
+    @Transactional
+    public ClubResponseDto save(ClubRequestDto dto, User requester) {
+        requireSuperAdmin(requester);
+
+        if (dto.getUserId() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "운영자 계정이 필요합니다."
+            );
+        }
+
+        User manager = userRepository.findById(dto.getUserId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "운영자 계정을 찾을 수 없습니다."
+                ));
+
+        if (User.SUPER_ADMIN.equals(manager.getRole())
+                || User.CLUB_ADMIN.equals(manager.getRole())
+                || manager.getClub() != null
+                || clubRepository.existsByUserUserId(manager.getUserId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "이미 동아리를 관리 중이거나 운영자로 지정할 수 없는 계정입니다."
+            );
+        }
 
         Club club = new Club();
-
         club.setName(dto.getName());
         club.setDescription(dto.getDescription());
         club.setRecruitmentStatus(dto.getRecruitmentStatus());
         club.setPosterUrl(dto.getPosterUrl());
-        club.setUser(user);
+        club.setUser(manager);
+        manager.setClub(club);
+        manager.setRole(User.CLUB_ADMIN);
 
-        Club saveClub = clubRepository.save((club));
-
-        return convertToDto(saveClub);
+        return convertToDto(clubRepository.save(club));
     }
 
-    public void delete(Long clubId){
-        clubRepository.deleteById(clubId);
-    }
+    // 동아리 운영자는 자기 동아리만 수정
+    @Transactional
+    public ClubResponseDto update(
+            Long clubId,
+            ClubRequestDto dto,
+            User requester
+    ) {
+        if (!User.CLUB_ADMIN.equals(requester.getRole())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "동아리 운영자만 동아리 정보를 수정할 수 있습니다."
+            );
+        }
 
-    public ClubResponseDto update(Long clubId, ClubRequestDto dto) {
-        Club club = clubRepository.findById(clubId).orElse(null);
-        if (club == null) {
-            throw new RuntimeException("동아리를 찾을 수 없습니다.");
+        Club club = getClub(clubId);
+
+        if (!club.getUser().getUserId().equals(requester.getUserId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "본인 동아리만 수정할 수 있습니다."
+            );
         }
 
         club.setName(dto.getName());
@@ -81,39 +120,49 @@ public class ClubService {
         club.setRecruitmentStatus(dto.getRecruitmentStatus());
         club.setPosterUrl(dto.getPosterUrl());
 
-        if (dto.getUserId() != null) {
-            User user = userRepository.findById(dto.getUserId()).orElse(null);
-            if (user == null) {
-                throw new RuntimeException("사용자를 찾을 수 없습니다.");
-            }
-            club.setUser(user);
-        }
+        return convertToDto(club);
+    }
 
-        Club updatedClub = clubRepository.save(club);
-        return convertToDto(updatedClub);
+    // 최고 관리자만 동아리 삭제 가능
+    @Transactional
+    public void delete(Long clubId, User requester) {
+        requireSuperAdmin(requester);
+
+        Club club = getClub(clubId);
+        User manager = club.getUser();
+
+        manager.setClub(null);
+        manager.setRole(User.USER);
+
+        clubRepository.delete(club);
     }
 
     public List<ClubResponseDto> searchByName(String keyword) {
-        List<Club> clubs = clubRepository.findByNameContaining(keyword);
-        List<ClubResponseDto> result = new ArrayList<>();
-
-        for (Club club : clubs) {
-            ClubResponseDto dto = convertToDto(club);
-            result.add(dto);
-        }
-
-        return result;
+        return clubRepository.findByNameContaining(keyword)
+                .stream()
+                .map(this::convertToDto)
+                .toList();
     }
 
     public List<ClubResponseDto> searchByStatus(String status) {
-        List<Club> clubs = clubRepository.findByRecruitmentStatus(status);
-        List<ClubResponseDto> result = new ArrayList<>();
+        return clubRepository.findByRecruitmentStatus(status)
+                .stream()
+                .map(this::convertToDto)
+                .toList();
+    }
 
-        for (Club club : clubs) {
-            ClubResponseDto dto = convertToDto(club);
-            result.add(dto);
+    private Club getClub(Long clubId) {
+        return clubRepository.findById(clubId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "동아리를 찾을 수 없습니다."
+                ));
+    }
+
+    private void requireSuperAdmin(User user) {
+        if (!User.SUPER_ADMIN.equals(user.getRole())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "최고 관리자 권한이 필요합니다."
+            );
         }
-
-        return result;
     }
 }
