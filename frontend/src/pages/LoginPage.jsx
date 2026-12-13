@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+const AUTH_API_URL = `${BASE_URL}/api/auth`;
+
 function LoginPage({ onLoginSuccess }) {
     const navigate = useNavigate();
 
@@ -8,7 +11,6 @@ function LoginPage({ onLoginSuccess }) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [passwordConfirm, setPasswordConfirm] = useState('');
-    const [role, setRole] = useState('USER');
     const [errorMessage, setErrorMessage] = useState('');
 
     function handleToggleMode() {
@@ -27,20 +29,48 @@ function LoginPage({ onLoginSuccess }) {
             return;
         }
 
-        // TODO: 백엔드 Spring Security 연동 시 /api/auth/signup 또는 /api/auth/login 호출로 변경
-        if (isSignup) {
-            alert('회원가입 완료! (임시) 이제 로그인해 주세요.');
-            setIsSignup(false);
-            setPassword('');
-            setPasswordConfirm('');
-            return;
-        }
+        const endpoint = isSignup ? `${AUTH_API_URL}/signup` : `${AUTH_API_URL}/login`;
 
-        onLoginSuccess({
-            email: email,
-            role: role,
-        });
-        navigate('/main');
+        try {
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({
+                    email: email,
+                    password: password,
+                }),
+            });
+
+            if (!response.ok) {
+                let message = isSignup ? '회원가입에 실패했습니다.' : '로그인에 실패했습니다.';
+                try {
+                    const errorData = await response.json();
+                    if (errorData && errorData.message) {
+                        message = errorData.message;
+                    }
+                } catch (err) {
+                    // 기본 메시지 유지
+                }
+                setErrorMessage(message);
+                return;
+            }
+
+            if (isSignup) {
+                alert('회원가입이 완료되었습니다. 로그인해 주세요.');
+                setIsSignup(false);
+                setPassword('');
+                setPasswordConfirm('');
+                return;
+            }
+
+            const userData = await response.json();
+            onLoginSuccess(userData);
+            navigate('/main');
+        } catch (error) {
+            console.error('인증 요청 오류:', error);
+            setErrorMessage('서버와 연결할 수 없습니다. 백엔드 실행 상태를 확인해 주세요.');
+        }
     }
 
     return (
@@ -48,8 +78,8 @@ function LoginPage({ onLoginSuccess }) {
             <h1>{isSignup ? '회원가입' : '로그인'}</h1>
             <p className="form-helper">
                 {isSignup
-                    ? '동아리 정보를 등록·관리하려면 계정을 만들어 주세요.'
-                    : '모보까 계정으로 로그인해 주세요.'}
+                    ? '모보까 계정을 만들어 주세요. (비밀번호 4자 이상)'
+                    : '모보까 계정으로 로그인해 주세요. (동아리 글쓰기 테스트: club@handong.ac.kr / club1234)'}
             </p>
 
             <form onSubmit={handleSubmit} className="post-form">
@@ -78,31 +108,17 @@ function LoginPage({ onLoginSuccess }) {
                 </div>
 
                 {isSignup && (
-                    <>
-                        <div className="form-group">
-                            <label htmlFor="passwordConfirm">비밀번호 확인 *</label>
-                            <input
-                                id="passwordConfirm"
-                                type="password"
-                                required
-                                value={passwordConfirm}
-                                onChange={(e) => setPasswordConfirm(e.target.value)}
-                                placeholder="비밀번호를 한 번 더 입력하세요"
-                            />
-                        </div>
-
-                        <div className="form-group">
-                            <label htmlFor="role">계정 유형 *</label>
-                            <select
-                                id="role"
-                                value={role}
-                                onChange={(e) => setRole(e.target.value)}
-                            >
-                                <option value="USER">일반 학생 (USER)</option>
-                                <option value="ADMIN">동아리 운영자 (ADMIN)</option>
-                            </select>
-                        </div>
-                    </>
+                    <div className="form-group">
+                        <label htmlFor="passwordConfirm">비밀번호 확인 *</label>
+                        <input
+                            id="passwordConfirm"
+                            type="password"
+                            required
+                            value={passwordConfirm}
+                            onChange={(e) => setPasswordConfirm(e.target.value)}
+                            placeholder="비밀번호를 한 번 더 입력하세요"
+                        />
+                    </div>
                 )}
 
                 {errorMessage && (
