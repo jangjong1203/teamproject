@@ -1,11 +1,11 @@
 package org.example.webui.teamproject_backend.Controller;
 
-import jakarta.servlet.http.HttpServletRequest;
-import org.example.webui.teamproject_backend.Entity.User;
+import org.example.webui.teamproject_backend.Service.AuthService;
 import org.example.webui.teamproject_backend.Service.UserService;
 import org.example.webui.teamproject_backend.dto.UserResponseDto;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -13,30 +13,25 @@ import java.util.List;
 public class UserController {
 
     private final UserService userService;
+    private final AuthService authService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, AuthService authService) {
         this.userService = userService;
-    }
-
-    private User currentUser(HttpServletRequest request) {
-        return (User) request.getAttribute("currentUser");
+        this.authService = authService;
     }
 
     @GetMapping("/me")
-    public UserResponseDto findMe(HttpServletRequest request) {
-        return userService.findMe(currentUser(request));
+    public UserResponseDto findMe(Principal principal) {
+        return userService.findMe(authService.getLoginUser(principal));
     }
 
     @GetMapping
-    public List<UserResponseDto> findAll(HttpServletRequest request) {
-        return userService.findAll(currentUser(request));
+    public List<UserResponseDto> findAll(Principal principal) {
+        return userService.findAll(authService.getLoginUser(principal));
     }
 
     @DeleteMapping("/{userId}")
-    public void delete(
-            @PathVariable Long userId,
-            HttpServletRequest request
-    ) {
-        userService.delete(userId, currentUser(request));
+    public void delete(@PathVariable Long userId, Principal principal) {
+        userService.delete(userId, authService.getLoginUser(principal));
     }
 }
