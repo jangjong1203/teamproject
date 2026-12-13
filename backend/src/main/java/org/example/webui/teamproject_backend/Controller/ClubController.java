@@ -1,6 +1,7 @@
 package org.example.webui.teamproject_backend.Controller;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import org.example.webui.teamproject_backend.Entity.User;
 import org.example.webui.teamproject_backend.Service.ClubService;
 import org.example.webui.teamproject_backend.dto.ClubRequestDto;
@@ -49,7 +50,7 @@ public class ClubController {
 
     @PostMapping
     public ClubResponseDto save(
-            @RequestBody ClubRequestDto dto,
+            @Valid @RequestBody ClubRequestDto dto,
             HttpServletRequest request
     ) {
         return clubService.save(dto, currentUser(request));
@@ -58,7 +59,7 @@ public class ClubController {
     @PutMapping("/{clubId}")
     public ClubResponseDto update(
             @PathVariable Long clubId,
-            @RequestBody ClubRequestDto dto,
+            @Valid @RequestBody ClubRequestDto dto,
             HttpServletRequest request
     ) {
         return clubService.update(clubId, dto, currentUser(request));

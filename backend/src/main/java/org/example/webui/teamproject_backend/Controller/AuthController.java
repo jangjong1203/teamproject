@@ -2,6 +2,7 @@ package org.example.webui.teamproject_backend.Controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import org.example.webui.teamproject_backend.Entity.User;
 import org.example.webui.teamproject_backend.Repository.UserRepository;
 import org.example.webui.teamproject_backend.Service.AuthService;
@@ -28,13 +29,13 @@ public class AuthController {
     }
 
     @PostMapping("/signup")
-    public UserResponseDto signup(@RequestBody SignupRequestDto dto) {
+    public UserResponseDto signup(@Valid @RequestBody SignupRequestDto dto) {
         return authService.signup(dto);
     }
 
     @PostMapping("/login")
     public UserResponseDto login(
-            @RequestBody LoginRequestDto dto,
+            @Valid @RequestBody LoginRequestDto dto,
             HttpServletRequest request
     ) {
         UserResponseDto result = authService.login(dto);
