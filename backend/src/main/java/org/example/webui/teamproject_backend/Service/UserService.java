@@ -1,10 +1,14 @@
+
 package org.example.webui.teamproject_backend.Service;
 
 import org.example.webui.teamproject_backend.Entity.User;
+import org.example.webui.teamproject_backend.Repository.ClubRepository;
 import org.example.webui.teamproject_backend.Repository.UserRepository;
-import org.example.webui.teamproject_backend.dto.UserRequestDto;
 import org.example.webui.teamproject_backend.dto.UserResponseDto;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -12,48 +16,63 @@ import java.util.List;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final ClubRepository clubRepository;
+    private final AuthService authService;
 
-    public UserService(UserRepository userRepository){
+    public UserService(
+            UserRepository userRepository,
+            ClubRepository clubRepository,
+            AuthService authService
+    ) {
         this.userRepository = userRepository;
+        this.clubRepository = clubRepository;
+        this.authService = authService;
     }
 
-    private UserResponseDto convertToDto(User user){
-        UserResponseDto dto = new UserResponseDto();
-
-        dto.setUserId(user.getUserId());
-        dto.setEmail(user.getEmail());
-        dto.setRole(user.getRole());
-        return dto;
+    public UserResponseDto findMe(User user) {
+        return authService.convertToDto(user);
     }
-    public List<UserResponseDto> findAll(){
+
+    public List<UserResponseDto> findAll(User requester) {
+        requireSuperAdmin(requester);
+
         return userRepository.findAll()
                 .stream()
-                .map(this::convertToDto)
+                .map(authService::convertToDto)
                 .toList();
     }
 
-    public UserResponseDto findById(Long userId){
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("사용자를 찾을 수 없습니다."));
-        return convertToDto(user);
+    @Transactional
+    public void delete(Long userId, User requester) {
+        requireSuperAdmin(requester);
+
+        User target = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."
+                ));
+
+        if (User.SUPER_ADMIN.equals(target.getRole())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "최고 관리자 계정은 이 API로 삭제할 수 없습니다."
+            );
+        }
+
+        if (clubRepository.existsByUserUserId(userId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "동아리 운영자 계정은 동아리 운영자 변경 후 삭제해 주세요."
+            );
+        }
+
+        userRepository.delete(target);
     }
 
-    public UserResponseDto save(UserRequestDto dto){
-        User user = new User();
-
-        user.setEmail(dto.getEmail());
-        user.setPassword(dto.getPassword());
-        user.setRole(dto.getRole());
-
-        User saveUser = userRepository.save(user);
-        return convertToDto(saveUser);
+    private void requireSuperAdmin(User user) {
+        if (!User.SUPER_ADMIN.equals(user.getRole())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "최고 관리자 권한이 필요합니다."
+            );
+        }
     }
-
-    public void delete(Long userId){
-        userRepository.deleteById(userId);
-    }
-
-
-
-
 }
