@@ -1,6 +1,6 @@
-
 package org.example.webui.teamproject_backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -18,7 +18,10 @@ public class PostResponseDto {
     private LocalDate date;
     private String location;
     private String contact;
+
+    @JsonProperty("isRecruiting")
     private boolean isRecruiting;
+
     private String recruitmentUrl;
     private Long clubId;
     private String clubName;
