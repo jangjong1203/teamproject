@@ -47,7 +47,7 @@ public class SecurityConfig {
             origins.add(parts[i].trim());
         }
 
-        config.setAllowedOrigins(origins);
+        config.setAllowedOriginPatterns(List.of("http://localhost:5173", "https://*.vercel.app"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
