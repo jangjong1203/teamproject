@@ -4,28 +4,33 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.example.webui.teamproject_backend.Entity.User;
-import org.example.webui.teamproject_backend.Repository.UserRepository;
 import org.example.webui.teamproject_backend.Service.AuthService;
 import org.example.webui.teamproject_backend.dto.LoginRequestDto;
 import org.example.webui.teamproject_backend.dto.SignupRequestDto;
 import org.example.webui.teamproject_backend.dto.UserResponseDto;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.security.Principal;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthService authService;
-    private final UserRepository userRepository;
+    private final AuthenticationManager authenticationManager;
 
-    public AuthController(
-            AuthService authService,
-            UserRepository userRepository
-    ) {
+    public AuthController(AuthService authService, AuthenticationManager authenticationManager) {
         this.authService = authService;
-        this.userRepository = userRepository;
+        this.authenticationManager = authenticationManager;
     }
 
     @PostMapping("/signup")
@@ -34,53 +39,38 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public UserResponseDto login(
-            @Valid @RequestBody LoginRequestDto dto,
-            HttpServletRequest request
-    ) {
-        UserResponseDto result = authService.login(dto);
-
-        // 기존 세션이 있다면 폐기
-        HttpSession oldSession = request.getSession(false);
-        if (oldSession != null) {
-            oldSession.invalidate();
+    public UserResponseDto login(@Valid @RequestBody LoginRequestDto dto, HttpServletRequest request) {
+        Authentication auth;
+        try {
+            UsernamePasswordAuthenticationToken token =
+                    new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getPassword());
+            auth = authenticationManager.authenticate(token);
+        } catch (AuthenticationException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다.");
         }
 
-        // 새 세션 생성
-        HttpSession session = request.getSession(true);
-        session.setAttribute("userId", result.getUserId());
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(auth);
+        SecurityContextHolder.setContext(context);
 
-        return result;
+        HttpSession session = request.getSession(true);
+        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+
+        return authService.findByEmail(dto.getEmail());
     }
 
     @PostMapping("/logout")
     public void logout(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
-
         if (session != null) {
             session.invalidate();
         }
+        SecurityContextHolder.clearContext();
     }
 
     @GetMapping("/me")
-    public UserResponseDto me(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-
-        if (session == null || session.getAttribute("userId") == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "로그인이 필요합니다."
-            );
-        }
-
-        Long userId = (Long) session.getAttribute("userId");
-
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED,
-                        "사용자 정보를 찾을 수 없습니다."
-                ));
-
+    public UserResponseDto me(Principal principal) {
+        User user = authService.getLoginUser(principal);
         return authService.convertToDto(user);
     }
 }

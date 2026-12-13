@@ -6,8 +6,39 @@ import PostDetailPage from './pages/PostDetailPage';
 import PostFormPage from './pages/PostFormPage';
 import LoginPage from './pages/LoginPage';
 
-// 나중에 Mock API 사이트(예: MockAPI.io) 또는 Spring Boot 주소를 여기에 입력하면 됩니다.
-const API_URL = 'https://6adea6d84e88f1bba4a53a01.mockapi.io/mobokka';
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+const POSTS_API_URL = `${BASE_URL}/api/posts`;
+const AUTH_API_URL = `${BASE_URL}/api/auth`;
+
+function mapPost(post) {
+  return {
+    id: post.postId,
+    menuType: post.menuType || '볼거리',
+    category: post.category || '공연',
+    title: post.title || '제목 없음',
+    clubName: post.clubName || '동아리 미지정',
+    summary: post.summary || '',
+    description: post.description || '',
+    date: post.date || '추후 공지',
+    location: post.location || '교내',
+    contact: post.contact || '문의처 미입력',
+    isRecruiting: Boolean(post.isRecruiting),
+    recruitmentUrl: post.recruitmentUrl || '',
+    clubId: post.clubId,
+  };
+}
+
+async function extractErrorMessage(response, defaultMessage) {
+  try {
+    const errorData = await response.json();
+    if (errorData && errorData.message) {
+      return `${errorData.message} (${response.status})`;
+    }
+  } catch (e) {
+    // JSON 본문이 없는 경우 기본 메시지 사용
+  }
+  return `${defaultMessage} (${response.status})`;
+}
 
 function App() {
   const [posts, setPosts] = useState([]);
@@ -16,68 +47,122 @@ function App() {
   const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
-    if (!API_URL) return;
-
-    async function fetchPosts() {
+    async function loadInitialData() {
       setIsLoading(true);
       try {
-        const response = await fetch(API_URL);
-        if (!response.ok) throw new Error('데이터 조회 실패');
-        const data = await response.json();
-        setPosts(data);
+        const postRes = await fetch(POSTS_API_URL, {
+          credentials: 'include',
+        });
+        if (postRes.ok) {
+          const data = await postRes.json();
+          const mappedList = [];
+          for (let i = 0; i < data.length; i++) {
+            mappedList.push(mapPost(data[i]));
+          }
+          setPosts(mappedList);
+        }
       } catch (error) {
         console.error('목록 조회 오류:', error);
       } finally {
         setIsLoading(false);
       }
+
+      try {
+        const meRes = await fetch(`${AUTH_API_URL}/me`, {
+          credentials: 'include',
+        });
+        if (meRes.ok) {
+          const userData = await meRes.json();
+          setCurrentUser(userData);
+        }
+      } catch (error) {
+        console.error('세션 확인 오류:', error);
+      }
     }
 
-    fetchPosts();
+    loadInitialData();
   }, []);
 
   async function handleAddPost(newPostData) {
-    if (API_URL) {
-      try {
-        const response = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(newPostData),
-        });
-        const created = await response.json();
-        setPosts((prev) => [created, ...prev]);
-        return created.id;
-      } catch (error) {
-        console.error('등록 오류:', error);
+    const requestBody = {
+      menuType: newPostData.menuType,
+      category: newPostData.category,
+      title: newPostData.title,
+      summary: newPostData.summary,
+      description: newPostData.description,
+      date: newPostData.date ? newPostData.date : null,
+      location: newPostData.location || '교내',
+      contact: newPostData.contact || '문의처 미입력',
+      isRecruiting: Boolean(newPostData.isRecruiting),
+      recruitmentUrl: newPostData.recruitmentUrl || null,
+    };
+
+    try {
+      const response = await fetch(POSTS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(requestBody),
+      });
+
+      if (!response.ok) {
+        const msg = await extractErrorMessage(response, '등록 실패');
+        alert(msg);
         return null;
       }
-    }
 
-    const tempPost = {
-      ...newPostData,
-      id: Date.now(),
-    };
-    setPosts((prev) => [tempPost, ...prev]);
-    return tempPost.id;
+      const createdPost = await response.json();
+      const mappedPost = mapPost(createdPost);
+      setPosts((prev) => [mappedPost, ...prev]);
+      return mappedPost.id;
+    } catch (error) {
+      console.error('등록 오류:', error);
+      alert('서버와 연결할 수 없습니다. 백엔드가 켜져 있는지 확인해 주세요.');
+      return null;
+    }
   }
 
   async function handleDeletePost(postId) {
-    if (API_URL) {
-      try {
-        await fetch(`${API_URL}/${postId}`, { method: 'DELETE' });
-      } catch (error) {
-        console.error('삭제 오류:', error);
-      }
-    }
+    try {
+      const response = await fetch(`${POSTS_API_URL}/${postId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
 
-    setPosts((prev) => prev.filter((post) => String(post.id) !== String(postId)));
+      if (!response.ok) {
+        const msg = await extractErrorMessage(response, '삭제 실패');
+        alert(msg);
+        return;
+      }
+
+      const remaining = [];
+      for (let i = 0; i < posts.length; i++) {
+        if (String(posts[i].id) !== String(postId)) {
+          remaining.push(posts[i]);
+        }
+      }
+      setPosts(remaining);
+    } catch (error) {
+      console.error('삭제 오류:', error);
+      alert('서버와 연결할 수 없습니다.');
+    }
   }
 
   function handleLoginSuccess(user) {
     setCurrentUser(user);
   }
 
-  function handleLogout() {
-    setCurrentUser(null);
+  async function handleLogout() {
+    try {
+      await fetch(`${AUTH_API_URL}/logout`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } catch (error) {
+      console.error('로그아웃 오류:', error);
+    } finally {
+      setCurrentUser(null);
+    }
   }
 
   return (
@@ -110,7 +195,12 @@ function App() {
             />
             <Route
                 path="/posts/new"
-                element={<PostFormPage onAddPost={handleAddPost} />}
+                element={
+                  <PostFormPage
+                      onAddPost={handleAddPost}
+                      currentUser={currentUser}
+                  />
+                }
             />
             <Route
                 path="/login"
