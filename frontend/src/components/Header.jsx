@@ -1,8 +1,18 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 const MENU_TABS = ['볼거리', '리크루팅', '동아리'];
 
-function Header({ selectedMenu, onSelectMenu }) {
+function Header({ selectedMenu, onSelectMenu, currentUser, onLogout }) {
+    const navigate = useNavigate();
+
+    function handleWriteClick(e) {
+        if (!currentUser) {
+            e.preventDefault();
+            alert('로그인 후 이용해 주세요.');
+            navigate('/login');
+        }
+    }
+
     return (
         <header className="header">
             <div className="header-inner">
@@ -24,16 +34,28 @@ function Header({ selectedMenu, onSelectMenu }) {
                 </nav>
 
                 <div className="header-actions">
-                    <Link to="/posts/new" className="btn-write">
+                    <Link to="/posts/new" className="btn-write" onClick={handleWriteClick}>
                         + 글쓰기
                     </Link>
-                    <button
-                        type="button"
-                        className="btn-login"
-                        onClick={() => alert('로그인 기능은 14주차 Spring Security 연동 시 구현됩니다.')}
-                    >
-                        로그인
-                    </button>
+
+                    {currentUser ? (
+                        <>
+                            <span style={{ fontSize: '14px', color: '#475569' }}>
+                                {currentUser.email}
+                            </span>
+                            <button
+                                type="button"
+                                className="btn-login"
+                                onClick={onLogout}
+                            >
+                                로그아웃
+                            </button>
+                        </>
+                    ) : (
+                        <Link to="/login" className="btn-login">
+                            로그인
+                        </Link>
+                    )}
                 </div>
             </div>
         </header>

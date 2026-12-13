@@ -4,14 +4,13 @@ import { useNavigate } from 'react-router-dom';
 const MENU_TABS = ['볼거리', '리크루팅', '동아리'];
 const CATEGORIES = ['공연', '체험', '스트릿공연', '먹거리', '예배'];
 
-function PostFormPage({ onAddPost }) {
+function PostFormPage({ onAddPost, currentUser }) {
     const navigate = useNavigate();
 
     const [formData, setFormData] = useState({
         menuType: '볼거리',
         category: '공연',
         title: '',
-        clubName: '',
         summary: '',
         description: '',
         date: '',
@@ -20,36 +19,39 @@ function PostFormPage({ onAddPost }) {
         isRecruiting: true,
     });
 
-    const handleChange = (e) => {
+    function handleChange(e) {
         const { name, value, type, checked } = e.target;
         setFormData((prev) => ({
             ...prev,
             [name]: type === 'checkbox' ? checked : value,
         }));
-    };
+    }
 
-    const handleSubmit = async (e) => {
+    async function handleSubmit(e) {
         e.preventDefault();
 
         const createdId = await onAddPost({
             ...formData,
-            date: formData.date || '추후 공지',
+            date: formData.date ? formData.date : null,
             location: formData.location || '교내',
             contact: formData.contact || '문의처 미입력',
         });
 
         if (createdId) {
             navigate(`/posts/${createdId}`);
-        } else {
-            navigate('/main');
         }
-    };
+    }
+
+    let clubDisplayText = '로그인한 동아리 운영자 계정으로 자동 등록됩니다.';
+    if (currentUser && currentUser.clubName) {
+        clubDisplayText = currentUser.clubName;
+    }
 
     return (
         <section className="form-card">
             <h1>새 게시글 등록</h1>
             <p className="form-helper">
-                등록한 글은 메인 화면 목록에 바로 반영됩니다.
+                동아리 운영자(CLUB_ADMIN) 계정으로 로그인 후 등록할 수 있습니다.
             </p>
 
             <form onSubmit={handleSubmit} className="post-form">
@@ -102,15 +104,13 @@ function PostFormPage({ onAddPost }) {
                     </div>
 
                     <div className="form-group">
-                        <label htmlFor="clubName">동아리 / 주최명 *</label>
+                        <label htmlFor="clubName">작성 동아리</label>
                         <input
                             id="clubName"
                             name="clubName"
                             type="text"
-                            required
-                            value={formData.clubName}
-                            onChange={handleChange}
-                            placeholder="예: 하향(HAHYANG)"
+                            readOnly
+                            value={clubDisplayText}
                         />
                     </div>
                 </div>
@@ -147,10 +147,9 @@ function PostFormPage({ onAddPost }) {
                         <input
                             id="date"
                             name="date"
-                            type="text"
+                            type="date"
                             value={formData.date}
                             onChange={handleChange}
-                            placeholder="예: 2026-12-05 19:00"
                         />
                     </div>
 
