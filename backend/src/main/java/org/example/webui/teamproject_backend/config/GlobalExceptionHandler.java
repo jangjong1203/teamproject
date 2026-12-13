@@ -79,8 +79,6 @@ public class GlobalExceptionHandler {
     // 그 외 예상치 못한 서버 오류 (500)
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleException(Exception ex) {
-
-        ex.printStackTrace();
         ErrorResponse body = new ErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                 "서버 내부 오류가 발생했습니다.",

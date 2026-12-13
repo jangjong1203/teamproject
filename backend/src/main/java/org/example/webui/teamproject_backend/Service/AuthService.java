@@ -1,66 +1,59 @@
-
 package org.example.webui.teamproject_backend.Service;
 
 import org.example.webui.teamproject_backend.Entity.User;
 import org.example.webui.teamproject_backend.Repository.UserRepository;
-import org.example.webui.teamproject_backend.dto.LoginRequestDto;
 import org.example.webui.teamproject_backend.dto.SignupRequestDto;
 import org.example.webui.teamproject_backend.dto.UserResponseDto;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.security.Principal;
+import java.util.Optional;
 
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
-    private final BCryptPasswordEncoder passwordEncoder =
-            new BCryptPasswordEncoder();
+    private final PasswordEncoder passwordEncoder;
 
-    public AuthService(UserRepository userRepository) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public UserResponseDto signup(SignupRequestDto dto) {
-        if (dto.getEmail() == null || dto.getEmail().isBlank()
-                || dto.getPassword() == null || dto.getPassword().isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "이메일과 비밀번호를 입력해 주세요."
-            );
-        }
-
         if (userRepository.existsByEmail(dto.getEmail())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "이미 사용 중인 이메일입니다."
-            );
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 사용 중인 이메일입니다.");
         }
 
         User user = new User();
         user.setEmail(dto.getEmail());
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
-
-        // 일반 회원가입으로는 USER만 생성 가능
         user.setRole(User.USER);
 
         return convertToDto(userRepository.save(user));
     }
 
-    public UserResponseDto login(LoginRequestDto dto) {
-        User user = userRepository.findByEmail(dto.getEmail())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED,
-                        "이메일 또는 비밀번호가 올바르지 않습니다."
-                ));
-
-        if (!passwordEncoder.matches(dto.getPassword(), user.getPassword())) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "이메일 또는 비밀번호가 올바르지 않습니다."
-            );
+    public User getLoginUser(Principal principal) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         }
 
-        return convertToDto(user);
+        Optional<User> found = userRepository.findByEmail(principal.getName());
+        if (found.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "사용자 정보를 찾을 수 없습니다.");
+        }
+        return found.get();
+    }
+
+    public UserResponseDto findByEmail(String email) {
+        Optional<User> found = userRepository.findByEmail(email);
+        if (found.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "사용자 정보를 찾을 수 없습니다.");
+        }
+        return convertToDto(found.get());
     }
 
     public UserResponseDto convertToDto(User user) {
@@ -73,7 +66,6 @@ public class AuthService {
             dto.setClubId(user.getClub().getClubId());
             dto.setClubName(user.getClub().getName());
         }
-
         return dto;
     }
 }
