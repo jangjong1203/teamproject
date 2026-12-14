@@ -3,9 +3,21 @@ import PostCard from '../components/PostCard';
 
 const CATEGORIES = ['전체', '공연', '체험', '스트릿공연', '먹거리', '예배'];
 
-function MainPage({ posts, selectedMenu, isLoading }) {
+function MainPage({ posts, clubs, selectedMenu, isLoading, resolvePosterUrl }) {
     const [selectedCategory, setSelectedCategory] = useState('전체');
     const [searchKeyword, setSearchKeyword] = useState('');
+
+    function findClubPoster(clubId) {
+        if (!clubs || !clubId) {
+            return '';
+        }
+        for (let i = 0; i < clubs.length; i++) {
+            if (String(clubs[i].clubId) === String(clubId)) {
+                return resolvePosterUrl(clubs[i].posterUrl);
+            }
+        }
+        return '';
+    }
 
     const filteredPosts = posts.filter((post) => {
         const matchesMenu = !post.menuType || post.menuType === selectedMenu;
@@ -68,7 +80,11 @@ function MainPage({ posts, selectedMenu, isLoading }) {
             ) : (
                 <div className="post-grid">
                     {filteredPosts.map((post) => (
-                        <PostCard key={post.id} post={post} />
+                        <PostCard
+                            key={post.id}
+                            post={post}
+                            posterUrl={findClubPoster(post.clubId)}
+                        />
                     ))}
                 </div>
             )}

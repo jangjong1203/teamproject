@@ -13,6 +13,11 @@ function Header({ selectedMenu, onSelectMenu, currentUser, onLogout }) {
         }
     }
 
+    const isClubAdmin =
+        currentUser &&
+        currentUser.role === 'CLUB_ADMIN' &&
+        currentUser.clubId;
+
     return (
         <header className="header">
             <div className="header-inner">
@@ -38,11 +43,17 @@ function Header({ selectedMenu, onSelectMenu, currentUser, onLogout }) {
                         + 글쓰기
                     </Link>
 
+                    {isClubAdmin && (
+                        <Link to="/club/poster" className="btn-poster">
+                            포스터 관리
+                        </Link>
+                    )}
+
                     {currentUser ? (
                         <>
-                            <span style={{ fontSize: '14px', color: '#475569' }}>
-                                {currentUser.email}
-                            </span>
+              <span style={{ fontSize: '14px', color: '#475569' }}>
+                {currentUser.email}
+              </span>
                             <button
                                 type="button"
                                 className="btn-login"

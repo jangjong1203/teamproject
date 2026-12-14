@@ -1,8 +1,14 @@
 import { Link } from 'react-router-dom';
 
-function PostCard({ post }) {
+function PostCard({ post, posterUrl }) {
     return (
         <Link to={`/posts/${post.id}`} className="post-card">
+            {posterUrl && (
+                <div className="post-card-poster">
+                    <img src={posterUrl} alt={`${post.clubName} 포스터`} />
+                </div>
+            )}
+
             <div className="post-card-top">
                 <span className="category-badge">{post.category}</span>
                 <span

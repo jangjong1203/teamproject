@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 
 const MENU_TABS = ['볼거리', '리크루팅', '동아리'];
 const CATEGORIES = ['공연', '체험', '스트릿공연', '먹거리', '예배'];
 
-function PostFormPage({ onAddPost, currentUser }) {
+function PostFormPage({ posts, onAddPost, onUpdatePost, currentUser }) {
     const navigate = useNavigate();
+    const { id } = useParams();
+    const isEdit = Boolean(id);
 
     const [formData, setFormData] = useState({
         menuType: '볼거리',
@@ -17,7 +19,38 @@ function PostFormPage({ onAddPost, currentUser }) {
         location: '',
         contact: '',
         isRecruiting: true,
+        recruitmentUrl: '',
     });
+
+    let existingPost = null;
+    if (isEdit && posts) {
+        for (let i = 0; i < posts.length; i++) {
+            if (String(posts[i].id) === String(id)) {
+                existingPost = posts[i];
+                break;
+            }
+        }
+    }
+
+    useEffect(() => {
+        if (isEdit && existingPost) {
+            setFormData({
+                menuType: existingPost.menuType || '볼거리',
+                category: existingPost.category || '공연',
+                title: existingPost.title || '',
+                summary: existingPost.summary || '',
+                description: existingPost.description || '',
+                date:
+                    existingPost.date && existingPost.date !== '추후 공지'
+                        ? existingPost.date
+                        : '',
+                location: existingPost.location || '',
+                contact: existingPost.contact || '',
+                isRecruiting: Boolean(existingPost.isRecruiting),
+                recruitmentUrl: existingPost.recruitmentUrl || '',
+            });
+        }
+    }, [isEdit, existingPost]);
 
     function handleChange(e) {
         const { name, value, type, checked } = e.target;
@@ -30,28 +63,41 @@ function PostFormPage({ onAddPost, currentUser }) {
     async function handleSubmit(e) {
         e.preventDefault();
 
-        const createdId = await onAddPost({
+        const payload = {
             ...formData,
             date: formData.date ? formData.date : null,
             location: formData.location || '교내',
             contact: formData.contact || '문의처 미입력',
-        });
+        };
 
+        if (isEdit) {
+            const updatedId = await onUpdatePost(id, payload);
+            if (updatedId) {
+                navigate(`/posts/${updatedId}`);
+            }
+            return;
+        }
+
+        const createdId = await onAddPost(payload);
         if (createdId) {
             navigate(`/posts/${createdId}`);
         }
     }
 
     let clubDisplayText = '로그인한 동아리 운영자 계정으로 자동 등록됩니다.';
-    if (currentUser && currentUser.clubName) {
+    if (isEdit && existingPost && existingPost.clubName) {
+        clubDisplayText = existingPost.clubName;
+    } else if (currentUser && currentUser.clubName) {
         clubDisplayText = currentUser.clubName;
     }
 
     return (
         <section className="form-card">
-            <h1>새 게시글 등록</h1>
+            <h1>{isEdit ? '게시글 수정' : '새 게시글 등록'}</h1>
             <p className="form-helper">
-                동아리 운영자(CLUB_ADMIN) 계정으로 로그인 후 등록할 수 있습니다.
+                {isEdit
+                    ? '본인 동아리의 게시글 내용을 수정할 수 있습니다.'
+                    : '동아리 운영자(CLUB_ADMIN) 계정으로 로그인 후 등록할 수 있습니다.'}
             </p>
 
             <form onSubmit={handleSubmit} className="post-form">
@@ -192,12 +238,12 @@ function PostFormPage({ onAddPost, currentUser }) {
                     <button
                         type="button"
                         className="btn-secondary"
-                        onClick={() => navigate('/main')}
+                        onClick={() => navigate(isEdit ? `/posts/${id}` : '/main')}
                     >
                         취소
                     </button>
                     <button type="submit" className="btn-primary">
-                        등록하기
+                        {isEdit ? '수정하기' : '등록하기'}
                     </button>
                 </div>
             </form>
