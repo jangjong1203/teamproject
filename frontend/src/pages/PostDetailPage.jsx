@@ -1,11 +1,27 @@
 import { useParams, useNavigate, Link } from 'react-router-dom';
 
-function PostDetailPage({ posts, onDeletePost }) {
+function PostDetailPage({
+                            posts,
+                            clubs,
+                            currentUser,
+                            isLoading,
+                            onDeletePost,
+                            resolvePosterUrl,
+                        }) {
     const { id } = useParams();
     const navigate = useNavigate();
 
-    // Mock API(문자열 ID)와 Spring Boot(숫자 ID) 모두 호환되도록 문자열로 비교
-    const post = posts.find((item) => String(item.id) === String(id));
+    let post = null;
+    for (let i = 0; i < posts.length; i++) {
+        if (String(posts[i].id) === String(id)) {
+            post = posts[i];
+            break;
+        }
+    }
+
+    if (isLoading) {
+        return <div className="empty-state">게시글을 불러오는 중입니다...</div>;
+    }
 
     if (!post) {
         return (
@@ -18,13 +34,33 @@ function PostDetailPage({ posts, onDeletePost }) {
         );
     }
 
-    const handleDelete = async () => {
+    let posterUrl = '';
+    if (clubs && post.clubId) {
+        for (let i = 0; i < clubs.length; i++) {
+            if (String(clubs[i].clubId) === String(post.clubId)) {
+                posterUrl = resolvePosterUrl(clubs[i].posterUrl);
+                break;
+            }
+        }
+    }
+
+    const isOwner =
+        currentUser &&
+        currentUser.role === 'CLUB_ADMIN' &&
+        String(currentUser.clubId) === String(post.clubId);
+
+    const isSuperAdmin =
+        currentUser && currentUser.role === 'SUPER_ADMIN';
+
+    async function handleDelete() {
         const confirmed = window.confirm(`'${post.title}' 글을 삭제할까요?`);
         if (confirmed) {
-            await onDeletePost(post.id);
-            navigate('/main');
+            const deleted = await onDeletePost(post.id);
+            if (deleted) {
+                navigate('/main');
+            }
         }
-    };
+    }
 
     return (
         <article className="detail-card">
@@ -50,11 +86,35 @@ function PostDetailPage({ posts, onDeletePost }) {
                     <Link to="/main" className="btn-secondary">
                         목록으로
                     </Link>
-                    <button type="button" className="btn-danger" onClick={handleDelete}>
-                        삭제
-                    </button>
+
+                    {isOwner && (
+                        <Link to={`/posts/${post.id}/edit`} className="btn-primary">
+                            수정
+                        </Link>
+                    )}
+
+                    {(isOwner || isSuperAdmin) && (
+                        <button type="button" className="btn-danger" onClick={handleDelete}>
+                            삭제
+                        </button>
+                    )}
                 </div>
             </div>
+
+            {posterUrl && (
+                <div className="detail-poster-box">
+                    <img
+                        src={posterUrl}
+                        alt={`${post.clubName} 포스터`}
+                        className="detail-poster-img"
+                    />
+                    <div className="detail-poster-actions">
+                        <a href={posterUrl} download className="btn-secondary">
+                            포스터 다운로드
+                        </a>
+                    </div>
+                </div>
+            )}
 
             <div className="detail-info-grid">
                 <div className="info-box">
