@@ -6,6 +6,8 @@ import org.example.webui.teamproject_backend.Service.ClubService;
 import org.example.webui.teamproject_backend.dto.ClubRequestDto;
 import org.example.webui.teamproject_backend.dto.ClubResponseDto;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.security.Principal;
 import java.util.List;
@@ -55,5 +57,21 @@ public class ClubController {
     @DeleteMapping("/{clubId}")
     public void delete(@PathVariable Long clubId, Principal principal) {
         clubService.delete(clubId, authService.getLoginUser(principal));
+    }
+
+    @PostMapping(
+            value = "/{clubId}/poster",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ClubResponseDto uploadPoster(
+            @PathVariable Long clubId,
+            @RequestParam("file") MultipartFile file,
+            Principal principal
+    ) {
+        return clubService.updatePoster(
+                clubId,
+                file,
+                authService.getLoginUser(principal)
+        );
     }
 }

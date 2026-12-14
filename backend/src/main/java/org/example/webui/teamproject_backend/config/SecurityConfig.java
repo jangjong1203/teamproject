@@ -73,6 +73,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/posts/**", "/api/clubs/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/uploads/posters/**").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/posts/admin/**").hasRole("SUPER_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/users").hasRole("SUPER_ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/users/**").hasRole("SUPER_ADMIN")

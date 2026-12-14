@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -19,13 +20,16 @@ public class ClubService {
 
     private final ClubRepository clubRepository;
     private final UserRepository userRepository;
+    private final FileUploadService fileUploadService;
 
     public ClubService(
             ClubRepository clubRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            FileUploadService fileUploadService
     ) {
         this.clubRepository = clubRepository;
         this.userRepository = userRepository;
+        this.fileUploadService = fileUploadService;
     }
 
     private ClubResponseDto convertToDto(Club club) {
@@ -164,5 +168,35 @@ public class ClubService {
                     HttpStatus.FORBIDDEN, "최고 관리자 권한이 필요합니다."
             );
         }
+    }
+
+    // 동아리 운영자는 본인 동아리의 포스터만 업로드 가능
+    @Transactional
+    public ClubResponseDto updatePoster(
+            Long clubId,
+            MultipartFile file,
+            User requester
+    ) {
+        if (!User.CLUB_ADMIN.equals(requester.getRole())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "동아리 운영자만 포스터를 업로드할 수 있습니다."
+            );
+        }
+
+        Club club = getClub(clubId);
+
+        if (!club.getUser().getUserId().equals(requester.getUserId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "본인 동아리의 포스터만 변경할 수 있습니다."
+            );
+        }
+
+        String posterUrl = fileUploadService.savePoster(file);
+
+        club.setPosterUrl(posterUrl);
+
+        return convertToDto(club);
     }
 }
